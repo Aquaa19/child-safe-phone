@@ -67,29 +67,25 @@ export const THREATS: ThreatItem[] = [
     id: 'adult-content',
     badge: '18+',
     title: 'Age-Inappropriate Content',
-    description:
-      'When children share parents’ phones, AI recommendation engines and ad networks surface adult products, videos, and pages based on the parent’s browsing history.',
+    description: 'AI feeds serve adult ads and content from parents’ browsing.',
   },
   {
     id: 'scams',
     badge: 'Risk',
     title: 'Online Fraud & Scams',
-    description:
-      'Deceptive links, fake rewards, and harmful advertisements can trick young users into risky clicks or unintended actions on a parent’s logged-in device.',
+    description: 'Deceptive links and fake offers target children on shared phones.',
   },
   {
     id: 'cyberbullying',
     badge: 'Alert',
     title: 'Cyberbullying',
-    description:
-      'Unfiltered social platforms and messaging apps expose minors to harassment, abusive comments, and distressing peer interactions.',
+    description: 'Unfiltered social apps expose minors to online harassment.',
   },
   {
     id: 'strangers',
     badge: 'Guard',
     title: 'Unsafe Online Strangers',
-    description:
-      'Open chat rooms and social feeds can put curious children in contact with unknown strangers without age-appropriate safeguards active.',
+    description: 'Open chats let unknown strangers contact children without safeguards.',
   },
 ];
 
@@ -183,31 +179,19 @@ export const BENEFITS: BenefitItem[] = [
     id: 'parents',
     title: 'Parents',
     description:
-      'Reduces reliance on manual parental-control toggles or separate logins — protection engages automatically whenever a child uses the phone.',
-  },
-  {
-    id: 'children',
-    title: 'Children',
-    description:
-      'Provides a quieter, age-appropriate digital boundary against adult content, harmful ads, online scams, cyberbullying, and unsafe strangers.',
+      'Automatic protection for children’s online safety without manual parental-control toggles or separate logins.',
   },
   {
     id: 'families',
     title: 'Families Sharing One Phone',
     description:
-      'Built specifically for households where children borrow a parent’s smartphone, preventing adult browsing history from driving child-facing recommendations.',
+      'Built for households where children borrow a parent’s smartphone, preventing adult browsing from driving child-facing recommendations.',
   },
   {
     id: 'schools',
     title: 'Schools & Teachers',
     description:
-      'Supports safer smartphone and tablet use in educational environments, with a lightweight on-device design suited for pilot deployment in schools.',
-  },
-  {
-    id: 'orgs',
-    title: 'Child-Protection Organisations',
-    description:
-      'Offers an additional privacy-conscious layer — processing timing and sensor signals locally on-device without reading typed messages.',
+      'Supports safer smartphone and tablet use in educational environments with a lightweight on-device design.',
   },
 ];
 

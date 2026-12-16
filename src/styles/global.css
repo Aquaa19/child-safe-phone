@@ -1185,13 +1185,6 @@ html.dark .brand-word-sense {
   gap: 22px;
 }
 
-@media (min-width: 920px) {
-  .sensors-layout {
-    grid-template-columns: 1.15fr 0.85fr;
-    align-items: start;
-  }
-}
-
 .sensor-stage-header {
   display: flex;
   flex-wrap: wrap;
@@ -2020,6 +2013,12 @@ html.dark .brand-word-sense {
   background: var(--bg-alt);
   border-radius: 999px;
   overflow: hidden;
+}
+
+.hbar-sub {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
 }
 
 .hbar-fill {

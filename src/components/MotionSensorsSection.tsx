@@ -516,48 +516,6 @@ export const MotionSensorsSection: React.FC = () => {
                   : 'Live hardware sensors activate automatically on mobile devices. On desktop, drag to tilt pitch/roll (hold Shift + drag to spin yaw α).'}
             </p>
           </Reveal>
-
-          <Reveal delayMs={100} className="sensor-explain-col">
-            <div className="card axis-explain-card">
-              <h3 className="card-title">W3C DeviceOrientation &amp; Motion Axes</h3>
-              <ul className="axis-list">
-                <li>
-                  <span className="axis-pill pill-blue">α Alpha · Z-axis</span>
-                  <p>
-                    Rotation around the Z axis (compass heading perpendicular to the screen), from{' '}
-                    <strong>0° to 360°</strong>.
-                  </p>
-                </li>
-                <li>
-                  <span className="axis-pill pill-purple">β Beta · X-axis</span>
-                  <p>
-                    Front-to-back tilt around the X axis (side-to-side across the phone), from{' '}
-                    <strong>−180° to 180°</strong>.
-                  </p>
-                </li>
-                <li>
-                  <span className="axis-pill pill-teal">γ Gamma · Y-axis</span>
-                  <p>
-                    Left-to-right tilt around the Y axis (top-to-bottom along the phone), from{' '}
-                    <strong>−90° to 90°</strong>.
-                  </p>
-                </li>
-                <li>
-                  <span className="axis-pill pill-indigo">ω Gyroscope · deg/s</span>
-                  <p>
-                    Angular rotation rate around each axis while fingers tap the touchscreen.
-                  </p>
-                </li>
-                <li>
-                  <span className="axis-pill pill-amber">a Accelerometer · m/s²</span>
-                  <p>
-                    Linear acceleration and acceleration with gravity along x, y, and z caused by micro-shifts in grip
-                    and tapping force.
-                  </p>
-                </li>
-              </ul>
-            </div>
-          </Reveal>
         </div>
       </div>
     </section>

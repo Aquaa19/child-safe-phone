@@ -142,25 +142,25 @@ export const OurIdeaSection: React.FC = () => {
 
                 <div className="timing-bars-list">
                   <div className="timing-row">
-                    <span className="timing-label">Hold time (KD / PR)</span>
+                    <span className="timing-label">Key hold time</span>
                     <div className="timing-track">
                       <span className="timing-span span-hold" />
                     </div>
                   </div>
                   <div className="timing-row">
-                    <span className="timing-label">Flight time (RP)</span>
+                    <span className="timing-label">Gap between keys</span>
                     <div className="timing-track">
                       <span className="timing-span span-flight" />
                     </div>
                   </div>
                   <div className="timing-row">
-                    <span className="timing-label">Press → Press (PP)</span>
+                    <span className="timing-label">Press to press</span>
                     <div className="timing-track">
                       <span className="timing-span span-pp" />
                     </div>
                   </div>
                   <div className="timing-row">
-                    <span className="timing-label timing-label-star">Release → Release (RR)*</span>
+                    <span className="timing-label timing-label-star">Release to release*</span>
                     <div className="timing-track">
                       <span className="timing-span span-rr" />
                     </div>
