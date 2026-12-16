@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-ssr
+*.local
+.vercel
+.lighthouseci
+lighthouse-report*.html
+lighthouse-report*.json
