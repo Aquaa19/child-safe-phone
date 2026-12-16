@@ -485,6 +485,19 @@ html.dark .brand-word-sense {
   margin-bottom: 18px;
 }
 
+@media (min-width: 960px) {
+  .hero-actions {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .hero-actions .btn {
+    padding: 11px 15px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+}
+
 .hero-privacy-note {
   display: inline-flex;
   align-items: center;
@@ -503,10 +516,16 @@ html.dark .brand-word-sense {
 .hero-phone-stage {
   position: relative;
   width: 280px;
-  height: 410px;
+  height: 436px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+@media (min-width: 960px) {
+  .hero-phone-stage {
+    width: 340px;
+  }
 }
 
 .orbit-ring {
@@ -697,13 +716,25 @@ html.dark .brand-word-sense {
 }
 
 .chip-top {
-  top: 26px;
-  right: -8px;
+  top: 2px;
+  right: 0;
 }
 
 .chip-bottom {
-  bottom: 34px;
-  left: -10px;
+  bottom: 2px;
+  left: 0;
+}
+
+@media (min-width: 960px) {
+  .chip-top {
+    top: 4px;
+    right: -12px;
+  }
+
+  .chip-bottom {
+    bottom: 4px;
+    left: -12px;
+  }
 }
 
 /* Sections */
@@ -1183,13 +1214,6 @@ html.dark .brand-word-sense {
 .sensors-layout {
   display: grid;
   gap: 22px;
-}
-
-@media (min-width: 920px) {
-  .sensors-layout {
-    grid-template-columns: 1.15fr 0.85fr;
-    align-items: start;
-  }
 }
 
 .sensor-stage-header {
@@ -2009,6 +2033,8 @@ html.dark .brand-word-sense {
 .hbar-pct {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hbar-pct-highlight {
@@ -2020,6 +2046,12 @@ html.dark .brand-word-sense {
   background: var(--bg-alt);
   border-radius: 999px;
   overflow: hidden;
+}
+
+.hbar-sub {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
 }
 
 .hbar-fill {
@@ -2168,6 +2200,10 @@ html.dark .brand-word-sense {
   flex-shrink: 0;
 }
 
+.citation-body {
+  min-width: 0;
+}
+
 .citation-meta {
   font-size: 0.86rem;
   color: var(--ink-muted);
@@ -2195,6 +2231,7 @@ html.dark .brand-word-sense {
   color: var(--blue);
   font-weight: 700;
   text-decoration: underline;
+  overflow-wrap: anywhere;
 }
 
 /* QR Code Section */

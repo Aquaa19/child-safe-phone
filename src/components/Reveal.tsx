@@ -77,23 +77,26 @@ interface CountUpProps {
 
 export const CountUp: React.FC<CountUpProps> = ({ target, decimals = 2, suffix = '%', active }) => {
   const reduced = useReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
+  const [value, setValue] = useState(target);
+  const hasAnimatedRef = useRef(false);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
     if (reduced) {
       setValue(target);
       return;
     }
 
     let rafId = 0;
-    const duration = 950;
+    const duration = 850;
+    const startVal = target * 0.65;
     const start = performance.now();
 
     const tick = (now: number) => {
       const progress = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(target * eased);
+      setValue(startVal + (target - startVal) * eased);
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       } else {

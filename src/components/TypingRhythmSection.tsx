@@ -126,7 +126,7 @@ export const TypingRhythmSection: React.FC = () => {
         badge: 'Waiting',
         title: `Type ${5 - samples.length} more key${5 - samples.length === 1 ? '' : 's'}…`,
         detail:
-          'Needs 5+ keystrokes to compare your Release → Release (RR) rhythm against published benchmarks.',
+          'Needs 5+ keystrokes to compare your Release to release rhythm against published benchmarks.',
       };
     }
     if (stats.avgRr >= CHILD_RR_THRESHOLD_MS) {
@@ -134,14 +134,14 @@ export const TypingRhythmSection: React.FC = () => {
         kind: 'child' as const,
         badge: 'Under 18 · Child-Safe Profile ON',
         title: 'You are a Kid',
-        detail: `Demo estimate: avg Release → Release is ${stats.avgRr} ms (≥ ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 child UU1 means were 529–689 ms). Demonstration only — not a real age prediction.`,
+        detail: `Demo estimate: avg Release to release is ${stats.avgRr} ms (≥ ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 child release-to-release means were 529–689 ms). Demonstration only — not a real age prediction.`,
       };
     }
     return {
       kind: 'adult' as const,
       badge: '18+ · Normal Profile',
       title: 'You are an Adult',
-      detail: `Demo estimate: avg Release → Release is ${stats.avgRr} ms (< ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 adult UU1 means were 481–487 ms). Demonstration only — not a real age prediction.`,
+      detail: `Demo estimate: avg Release to release is ${stats.avgRr} ms (< ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 adult release-to-release means were 481–487 ms). Demonstration only — not a real age prediction.`,
     };
   }, [samples.length, stats.avgRr]);
 
@@ -174,7 +174,7 @@ export const TypingRhythmSection: React.FC = () => {
             <div className="demo-disclaimer" role="note">
               <span className="demo-badge">Demonstration Only</span>
               <span>
-                This browser demo compares your typing rhythm using a simple Release → Release threshold from{' '}
+                This browser demo compares your typing rhythm using a simple Release to release threshold from{' '}
                 <em>Roy et al. (2022, Fig. 3)</em> — <strong>it is not the trained XGBoost model or a real age prediction</strong>.
               </span>
             </div>
@@ -213,15 +213,15 @@ export const TypingRhythmSection: React.FC = () => {
 
             <div className="typing-stats-row">
               <div className="typing-stat">
-                <span className="typing-stat-label">Avg Hold Time (PR / KD)</span>
+                <span className="typing-stat-label">Avg Key hold time</span>
                 <span className="typing-stat-val val-blue">{stats.avgHold} ms</span>
               </div>
               <div className="typing-stat">
-                <span className="typing-stat-label">Avg Gap / Flight (RP / UD)</span>
+                <span className="typing-stat-label">Avg Gap between keys</span>
                 <span className="typing-stat-val val-teal">{stats.avgGap} ms</span>
               </div>
               <div className="typing-stat">
-                <span className="typing-stat-label">Avg Release → Release (RR / UU)*</span>
+                <span className="typing-stat-label">Avg Release to release*</span>
                 <span className="typing-stat-val val-purple">{stats.avgRr} ms</span>
               </div>
             </div>
@@ -265,9 +265,9 @@ export const TypingRhythmSection: React.FC = () => {
               )}
               {isMobileIme && (
                 <p className="ime-note">
-                  Mobile virtual keyboards report synthetic press/release events (~1–10 ms hold, matching KD1 6–7 ms in
-                  Paper 3), so <strong>Gap / Flight</strong> and <strong>Release → Release*</strong> capture your true
-                  rhythm.
+                  Mobile virtual keyboards report synthetic press/release events (~1–10 ms hold, matching 6–7 ms hold
+                  times in Paper 3), so <strong>Gap between keys</strong> and <strong>Release to release*</strong>{' '}
+                  capture your true rhythm.
                 </p>
               )}
             </div>

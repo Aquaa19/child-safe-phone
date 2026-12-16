@@ -20,7 +20,7 @@ export const ResearchEvidenceSection: React.FC = () => {
           </div>
         </Reveal>
 
-        <div ref={ref} className="evidence-banner" role="note">
+        <div className="evidence-banner" role="note">
           <span className="evidence-tag">Published Research Results</span>
           <span>
             Each accuracy figure belongs to its own paper, dataset, and evaluation setup. Our 12-month pilot will
@@ -28,76 +28,29 @@ export const ResearchEvidenceSection: React.FC = () => {
           </span>
         </div>
 
-        <div className="evidence-stats-grid">
-          <Reveal delayMs={0}>
-            <article className="card stat-card stat-card-featured">
-              <div className="stat-venue">Int. J. Biometrics · 2022</div>
-              <div className="stat-hero-num">
-                <span className="stat-from">
-                  <CountUp target={72.17} decimals={2} active={visible} />
-                </span>
-                <span className="stat-arrow" aria-hidden="true">→</span>
-                <span className="stat-to">
-                  <CountUp target={91.49} decimals={2} active={visible} />
-                </span>
-              </div>
-              <h3 className="stat-label">Age-group accuracy (XGBoost, LOUOCV)</h3>
-              <p className="stat-detail">
-                92 users aged 7–67 on a smartphone. Adding gyroscope, acceleration &amp; rotation features (87 total
-                features) to typing timing (31 features) boosted accuracy from 72.17% ± 0.57 to 91.49% ± 1.63, AUC from
-                60.56% to 90.27%, and specificity from 31.08% to 85.59%.
-              </p>
-            </article>
-          </Reveal>
-
-          <Reveal delayMs={80}>
-            <article className="card stat-card">
-              <div className="stat-venue">IMECS · 2018 (Hong Kong)</div>
-              <div className="stat-hero-num stat-num-blue">
-                <CountUp target={91.2} decimals={1} active={visible} />
-              </div>
-              <h3 className="stat-label">Child vs adult accuracy (SVM RBF)</h3>
-              <p className="stat-detail">
-                100 desktop-keyboard users (51 children, 49 adults; Dataset A, ROC 0.96) using 10-fold
-                cross-validation. Also achieved <strong>82.02%</strong> (ROC 0.81) on a 51-user touchscreen dataset
-                (Dataset D).
-              </p>
-            </article>
-          </Reveal>
-
-          <Reveal delayMs={160}>
-            <article className="card stat-card">
-              <div className="stat-venue">ISSE (Springer) · 2018</div>
-              <div className="stat-hero-num stat-num-teal">
-                <CountUp target={80.21} decimals={2} active={visible} />
-              </div>
-              <h3 className="stat-label">Touchscreen timing only (NB + rpart)</h3>
-              <p className="stat-detail">
-                92 smartphone volunteers (15 children, 77 adults) typing a short word without motion sensors. Tested
-                with strict leave-one-user-out (LOUOCV, 95% CI: 80.21% ± 0.40, sensitivity 85.13%, AUC 70.03%).
-              </p>
-            </article>
-          </Reveal>
-        </div>
-
-        <Reveal delayMs={140}>
-          <div className="card chart-comparison-card">
+        <Reveal delayMs={80}>
+          <div ref={ref} className="card chart-comparison-card">
             <div className="comparison-header">
               <div>
-                <h3 className="card-title">Impact of adding motion sensors to typing timing (published, 2022)</h3>
+                <h3 className="card-title">Impact of adding motion sensors to typing timing</h3>
                 <p className="card-sub">
-                  XGBoost · Leave-one-user-out cross-validation (LOUOCV) · 92 users aged 7–67 [Roy, Sinha &amp; Roy,
-                  2022]
+                  Published age-group &amp; child-vs-adult accuracy across Dr. Soumen Roy’s three studies (2018–2022)
                 </p>
               </div>
               <span className="gain-pill">+19.32% accuracy gain</span>
             </div>
 
-            <div className="bar-chart-rows" role="img" aria-label="Bar chart comparing published accuracy: Timing only 72.17% vs Timing plus motion sensors 91.49%, and IMECS 2018 SVM 91.2%, ISSE Springer 2018 80.21%">
+            <div
+              className="bar-chart-rows"
+              role="img"
+              aria-label="Bar chart of published accuracy: Typing timing only 72.17%, Touchscreen timing only 80.21%, Desktop keyboard SVM 91.20%, Typing plus motion sensors 91.49%"
+            >
               <div className="hbar-row">
                 <div className="hbar-meta">
-                  <span className="hbar-name">Typing timing only (31 features · XGBoost · 2022)</span>
-                  <span className="hbar-pct">72.17%</span>
+                  <span className="hbar-name">Typing timing only · XGBoost · Int. J. Biometrics 2022</span>
+                  <span className="hbar-pct">
+                    <CountUp target={72.17} decimals={2} active={visible} />
+                  </span>
                 </div>
                 <div className="hbar-track">
                   <div
@@ -105,12 +58,18 @@ export const ResearchEvidenceSection: React.FC = () => {
                     style={{ transform: visible ? 'scaleX(0.7217)' : 'scaleX(0)' }}
                   />
                 </div>
+                <p className="hbar-sub">
+                  ± 0.57 · 31 timing features · 92 users aged 7–67, leave-one-user-out (LOUOCV) · AUC 60.56%,
+                  specificity 31.08%.
+                </p>
               </div>
 
               <div className="hbar-row">
                 <div className="hbar-meta">
-                  <span className="hbar-name">Touchscreen timing only (NB + rpart · ISSE 2018)</span>
-                  <span className="hbar-pct">80.21%</span>
+                  <span className="hbar-name">Touchscreen timing only · NB + rpart · ISSE (Springer) 2018</span>
+                  <span className="hbar-pct">
+                    <CountUp target={80.21} decimals={2} active={visible} />
+                  </span>
                 </div>
                 <div className="hbar-track">
                   <div
@@ -118,12 +77,18 @@ export const ResearchEvidenceSection: React.FC = () => {
                     style={{ transform: visible ? 'scaleX(0.8021)' : 'scaleX(0)' }}
                   />
                 </div>
+                <p className="hbar-sub">
+                  ± 0.40 (95% CI) · 92 smartphone volunteers (15 children, 77 adults), LOUOCV · sensitivity 85.13%,
+                  AUC 70.03%.
+                </p>
               </div>
 
               <div className="hbar-row">
                 <div className="hbar-meta">
-                  <span className="hbar-name">Desktop keyboard (SVM RBF · IMECS 2018)</span>
-                  <span className="hbar-pct">91.20%</span>
+                  <span className="hbar-name">Desktop keyboard · SVM (RBF) · IMECS 2018 (Hong Kong)</span>
+                  <span className="hbar-pct">
+                    <CountUp target={91.2} decimals={2} active={visible} />
+                  </span>
                 </div>
                 <div className="hbar-track">
                   <div
@@ -131,14 +96,20 @@ export const ResearchEvidenceSection: React.FC = () => {
                     style={{ transform: visible ? 'scaleX(0.912)' : 'scaleX(0)' }}
                   />
                 </div>
+                <p className="hbar-sub">
+                  100 users (51 children, 49 adults; Dataset A, 10-fold CV, ROC 0.96) · 82.02% (ROC 0.81) on 51-user
+                  touchscreen Dataset D.
+                </p>
               </div>
 
               <div className="hbar-row">
                 <div className="hbar-meta">
                   <span className="hbar-name">
-                    <strong>Typing + motion sensors (87 features · XGBoost · 2022)</strong>
+                    <strong>Typing + motion sensors · XGBoost · Int. J. Biometrics 2022</strong>
                   </span>
-                  <span className="hbar-pct hbar-pct-highlight">91.49%</span>
+                  <span className="hbar-pct hbar-pct-highlight">
+                    → <CountUp target={91.49} decimals={2} active={visible} />
+                  </span>
                 </div>
                 <div className="hbar-track">
                   <div
@@ -146,6 +117,10 @@ export const ResearchEvidenceSection: React.FC = () => {
                     style={{ transform: visible ? 'scaleX(0.9149)' : 'scaleX(0)' }}
                   />
                 </div>
+                <p className="hbar-sub">
+                  ± 1.63 · 87 features (gyroscope, acceleration &amp; rotation at key press/release) · AUC 90.27%,
+                  specificity 85.59%.
+                </p>
               </div>
             </div>
           </div>
