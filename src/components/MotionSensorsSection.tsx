@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { LiveSensorSnapshot, sensorManager } from '../utils/sensorManager';
 import { GyroIcon } from './Icons';
 import { Reveal } from './Reveal';
 
@@ -131,69 +132,6 @@ export const MotionSensorsSection: React.FC = () => {
     });
   }, []);
 
-  const attachListeners = useCallback(() => {
-    let gotReading = false;
-
-    const onOrientation = (e: DeviceOrientationEvent) => {
-      if (e.alpha === null && e.beta === null && e.gamma === null) return;
-      const nextAlpha = e.alpha !== null ? normalizeAlpha(e.alpha) : latestRef.current.alpha;
-      const now = performance.now();
-
-      if (e.alpha !== null) {
-        if (liveStartTimeRef.current === null) {
-          liveStartTimeRef.current = now;
-        }
-        // Calibrate starting heading once the section is visible and sensor fusion has settled (~250 ms),
-        // skipping initial 0.0 startup frames that some mobile browsers emit before magnetometer lock.
-        const settled = now - liveStartTimeRef.current > 250;
-        if (alphaOriginRef.current === null && sectionVisibleRef.current && settled && nextAlpha !== 0) {
-          alphaOriginRef.current = nextAlpha;
-          setAlphaOrigin(nextAlpha);
-        }
-      }
-      if (!gotReading) {
-        gotReading = true;
-        setMode('live');
-      }
-      latestRef.current = {
-        ...latestRef.current,
-        alpha: nextAlpha,
-        beta: e.beta !== null ? clamp(e.beta, -180, 180) : latestRef.current.beta,
-        gamma: e.gamma !== null ? clamp(e.gamma, -90, 90) : latestRef.current.gamma,
-      };
-      scheduleUpdate();
-    };
-
-    const onMotion = (e: DeviceMotionEvent) => {
-      const rr = e.rotationRate;
-      const acc = e.accelerationIncludingGravity ?? e.acceleration;
-      let rotMag = latestRef.current.rotRate;
-      let accMag = latestRef.current.accel;
-      if (rr && (rr.alpha !== null || rr.beta !== null || rr.gamma !== null)) {
-        const ra = rr.alpha ?? 0;
-        const rb = rr.beta ?? 0;
-        const rg = rr.gamma ?? 0;
-        rotMag = Math.sqrt(ra * ra + rb * rb + rg * rg);
-      }
-      if (acc && (acc.x !== null || acc.y !== null || acc.z !== null)) {
-        const ax = acc.x ?? 0;
-        const ay = acc.y ?? 0;
-        const az = acc.z ?? 0;
-        accMag = Math.sqrt(ax * ax + ay * ay + az * az);
-      }
-      latestRef.current = { ...latestRef.current, rotRate: rotMag, accel: accMag };
-      scheduleUpdate();
-    };
-
-    window.addEventListener('deviceorientation', onOrientation, true);
-    window.addEventListener('devicemotion', onMotion, true);
-
-    return () => {
-      window.removeEventListener('deviceorientation', onOrientation, true);
-      window.removeEventListener('devicemotion', onMotion, true);
-    };
-  }, [scheduleUpdate]);
-
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
@@ -220,45 +158,44 @@ export const MotionSensorsSection: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
-      setMode('drag');
-      return;
-    }
+    const unsub = sensorManager.subscribe((snap: LiveSensorSnapshot) => {
+      setNeedsIosPermission(snap.needsPermission);
+      if (snap.permissionDenied) {
+        setMode('denied');
+        return;
+      }
+      if (snap.needsPermission && !snap.hasLiveData) {
+        setMode('permission-needed');
+        return;
+      }
+      if (snap.hasLiveData) {
+        const now = performance.now();
+        if (liveStartTimeRef.current === null) {
+          liveStartTimeRef.current = now;
+        }
+        const settled = now - liveStartTimeRef.current > 250;
+        if (alphaOriginRef.current === null && sectionVisibleRef.current && settled && snap.alpha !== 0) {
+          alphaOriginRef.current = snap.alpha;
+          setAlphaOrigin(snap.alpha);
+        }
+        latestRef.current = {
+          alpha: snap.alpha,
+          beta: snap.beta,
+          gamma: snap.gamma,
+          rotRate: snap.rotRate,
+          accel: snap.accel,
+        };
+        setMode('live');
+        setSensor({ ...latestRef.current });
+      }
+    });
 
-    const DOE = window.DeviceOrientationEvent as unknown as {
-      requestPermission?: () => Promise<'granted' | 'denied'>;
-    };
-
-    if (typeof DOE.requestPermission === 'function') {
-      setNeedsIosPermission(true);
-      setMode('permission-needed');
-      return;
-    }
-
-    const cleanup = attachListeners();
-    return cleanup;
-  }, [attachListeners]);
+    return unsub;
+  }, []);
 
   const handleEnableIosSensors = async () => {
-    try {
-      const DOE = window.DeviceOrientationEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      const DME = window.DeviceMotionEvent as unknown as {
-        requestPermission?: () => Promise<'granted' | 'denied'>;
-      };
-      const res = DOE.requestPermission ? await DOE.requestPermission() : 'granted';
-      if (DME?.requestPermission) {
-        await DME.requestPermission().catch(() => 'denied');
-      }
-      if (res === 'granted') {
-        setNeedsIosPermission(false);
-        setMode('live');
-        attachListeners();
-      } else {
-        setMode('denied');
-      }
-    } catch {
+    const granted = await sensorManager.requestIosPermission();
+    if (!granted) {
       setMode('denied');
     }
   };
@@ -323,9 +260,6 @@ export const MotionSensorsSection: React.FC = () => {
     setSensor(DEFAULT_DESKTOP_SENSOR);
   };
 
-  // Exact W3C DeviceOrientation intrinsic Z(alpha) -> X'(beta) -> Y''(gamma) rotation mapped to CSS 3D:
-  // rotateX(90deg) places the CSS upright phone into W3C flat reference (alpha=0, beta=0, gamma=0).
-  // Relative heading deltaAlpha = alpha - alphaOrigin keeps the 3D phone facing the viewer regardless of room direction.
   const activeOrigin = alphaOriginRef.current ?? latestRef.current.alpha;
   const deltaAlpha = mode === 'live' ? (followYaw ? sensor.alpha - activeOrigin : 0) : sensor.alpha - alphaOrigin;
   const phoneTransform = `rotateX(90deg) rotateZ(${-deltaAlpha}deg) rotateX(${-sensor.beta}deg) rotateY(${sensor.gamma}deg)`;
@@ -441,7 +375,6 @@ export const MotionSensorsSection: React.FC = () => {
                   <div className="phone-3d-edge-top" />
                   <div className="phone-3d-edge-bottom" />
 
-                  {/* X, Y, Z Axis indicators */}
                   <div className="axis-pin axis-x">
                     <span className="axis-line" />
                     <span className="axis-tag">X (β)</span>
