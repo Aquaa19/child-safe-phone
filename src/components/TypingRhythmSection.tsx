@@ -123,22 +123,25 @@ export const TypingRhythmSection: React.FC = () => {
     if (samples.length < 5) {
       return {
         kind: 'pending' as const,
-        title: `Type at least ${5 - samples.length} more character${5 - samples.length === 1 ? '' : 's'}…`,
+        badge: 'Waiting',
+        title: `Type ${5 - samples.length} more key${5 - samples.length === 1 ? '' : 's'}…`,
         detail:
-          'Needs 5+ keystrokes to compare your average Release → Release (RR) rhythm against published benchmarks.',
+          'Needs 5+ keystrokes to compare your Release → Release (RR) rhythm against published benchmarks.',
       };
     }
     if (stats.avgRr >= CHILD_RR_THRESHOLD_MS) {
       return {
         kind: 'child' as const,
-        title: 'Child-Range Rhythm Detected (Illustrative Demo)',
-        detail: `Your avg Release → Release (${stats.avgRr} ms) falls in the slower child range (≥ ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 child UU1 means were 529–689 ms). In the real system, this triggers the Child-Safe Profile.`,
+        badge: 'Under 18 · Child-Safe Profile ON',
+        title: 'You are a Kid',
+        detail: `Demo estimate: avg Release → Release is ${stats.avgRr} ms (≥ ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 child UU1 means were 529–689 ms). Demonstration only — not a real age prediction.`,
       };
     }
     return {
       kind: 'adult' as const,
-      title: 'Adult-Range Rhythm Detected (Illustrative Demo)',
-      detail: `Your avg Release → Release (${stats.avgRr} ms) is faster than the slower child threshold (< ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 adult UU1 means were 481–487 ms). Normal mode stays active.`,
+      badge: '18+ · Normal Profile',
+      title: 'You are an Adult',
+      detail: `Demo estimate: avg Release → Release is ${stats.avgRr} ms (< ${CHILD_RR_THRESHOLD_MS} ms; Paper 3 adult UU1 means were 481–487 ms). Demonstration only — not a real age prediction.`,
     };
   }, [samples.length, stats.avgRr]);
 
@@ -198,9 +201,12 @@ export const TypingRhythmSection: React.FC = () => {
             </div>
 
             <div className={`rhythm-verdict verdict-${demoStatus.kind}`} aria-live="polite">
-              <div className="verdict-head">
-                <ShieldCheckIcon size={20} />
-                <strong>{demoStatus.title}</strong>
+              <div className="verdict-top-row">
+                <div className="verdict-head">
+                  <ShieldCheckIcon size={24} />
+                  <strong className="verdict-title">{demoStatus.title}</strong>
+                </div>
+                <span className="verdict-pill">{demoStatus.badge}</span>
               </div>
               <p className="verdict-detail">{demoStatus.detail}</p>
             </div>
