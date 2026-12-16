@@ -6,3 +6,5 @@ dist-ssr
 .lighthouseci
 lighthouse-report*.html
 lighthouse-report*.json
+
+.vercel
