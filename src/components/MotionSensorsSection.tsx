@@ -3,17 +3,17 @@ import { GyroIcon } from './Icons';
 import { Reveal } from './Reveal';
 
 interface SensorState {
-  alpha: number; // 0 to 360
-  beta: number; // -180 to 180
-  gamma: number; // -90 to 90
+  alpha: number; // 0 to 360 (W3C Z-axis)
+  beta: number; // -180 to 180 (W3C X-axis)
+  gamma: number; // -90 to 90 (W3C Y-axis)
   rotRate: number; // deg/s magnitude
   accel: number; // m/s^2 magnitude
 }
 
-const DEFAULT_SENSOR: SensorState = {
-  alpha: 24,
-  beta: 18,
-  gamma: -16,
+const DEFAULT_DESKTOP_SENSOR: SensorState = {
+  alpha: 0,
+  beta: 72,
+  gamma: 0,
   rotRate: 0,
   accel: 9.81,
 };
@@ -102,13 +102,17 @@ const CircularGauge: React.FC<CircularGaugeProps> = ({
 };
 
 export const MotionSensorsSection: React.FC = () => {
-  const [sensor, setSensor] = useState<SensorState>(DEFAULT_SENSOR);
+  const [sensor, setSensor] = useState<SensorState>(DEFAULT_DESKTOP_SENSOR);
+  const [alphaOrigin, setAlphaOrigin] = useState<number>(0);
   const [mode, setMode] = useState<'drag' | 'live' | 'permission-needed' | 'denied'>('drag');
   const [needsIosPermission, setNeedsIosPermission] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
-  const latestRef = useRef<SensorState>(DEFAULT_SENSOR);
-  const dragStartRef = useRef<{ x: number; y: number; beta: number; gamma: number } | null>(null);
+  const latestRef = useRef<SensorState>(DEFAULT_DESKTOP_SENSOR);
+  const alphaOriginRef = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; alpha: number; beta: number; gamma: number; shift: boolean } | null>(
+    null
+  );
   const rafScheduledRef = useRef(false);
 
   const scheduleUpdate = useCallback(() => {
@@ -117,6 +121,9 @@ export const MotionSensorsSection: React.FC = () => {
     requestAnimationFrame(() => {
       rafScheduledRef.current = false;
       setSensor({ ...latestRef.current });
+      if (alphaOriginRef.current !== null) {
+        setAlphaOrigin(alphaOriginRef.current);
+      }
     });
   }, []);
 
@@ -125,13 +132,18 @@ export const MotionSensorsSection: React.FC = () => {
 
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.alpha === null && e.beta === null && e.gamma === null) return;
+      const nextAlpha = e.alpha !== null ? normalizeAlpha(e.alpha) : latestRef.current.alpha;
+      if (e.alpha !== null && alphaOriginRef.current === null) {
+        alphaOriginRef.current = nextAlpha;
+        setAlphaOrigin(nextAlpha);
+      }
       if (!gotReading) {
         gotReading = true;
         setMode('live');
       }
       latestRef.current = {
         ...latestRef.current,
-        alpha: e.alpha !== null ? normalizeAlpha(e.alpha) : latestRef.current.alpha,
+        alpha: nextAlpha,
         beta: e.beta !== null ? clamp(e.beta, -180, 180) : latestRef.current.beta,
         gamma: e.gamma !== null ? clamp(e.gamma, -90, 90) : latestRef.current.gamma,
       };
@@ -212,6 +224,11 @@ export const MotionSensorsSection: React.FC = () => {
     }
   };
 
+  const handleZeroHeading = () => {
+    alphaOriginRef.current = latestRef.current.alpha;
+    setAlphaOrigin(latestRef.current.alpha);
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (mode === 'live') return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -219,8 +236,10 @@ export const MotionSensorsSection: React.FC = () => {
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
+      alpha: latestRef.current.alpha,
       beta: latestRef.current.beta,
       gamma: latestRef.current.gamma,
+      shift: e.shiftKey,
     };
   };
 
@@ -228,9 +247,17 @@ export const MotionSensorsSection: React.FC = () => {
     if (!isDragging || !dragStartRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
-    const nextGamma = clamp(dragStartRef.current.gamma + dx * 0.45, -90, 90);
-    const nextBeta = clamp(dragStartRef.current.beta - dy * 0.45, -180, 180);
-    const nextAlpha = normalizeAlpha(24 + nextGamma * 0.8);
+
+    let nextAlpha = dragStartRef.current.alpha;
+    let nextGamma = dragStartRef.current.gamma;
+    if (dragStartRef.current.shift || e.shiftKey) {
+      nextAlpha = normalizeAlpha(dragStartRef.current.alpha - dx * 0.6);
+    } else {
+      nextGamma = clamp(dragStartRef.current.gamma + dx * 0.5, -90, 90);
+    }
+
+    const rawBeta = dragStartRef.current.beta + dy * 0.5;
+    const nextBeta = rawBeta > 180 ? rawBeta - 360 : rawBeta < -180 ? rawBeta + 360 : rawBeta;
     const deltaSpeed = Math.min(280, Math.hypot(dx, dy) * 1.1);
 
     latestRef.current = {
@@ -251,15 +278,17 @@ export const MotionSensorsSection: React.FC = () => {
   };
 
   const handleReset = () => {
-    latestRef.current = DEFAULT_SENSOR;
-    setSensor(DEFAULT_SENSOR);
+    alphaOriginRef.current = 0;
+    setAlphaOrigin(0);
+    latestRef.current = DEFAULT_DESKTOP_SENSOR;
+    setSensor(DEFAULT_DESKTOP_SENSOR);
   };
 
-  const phoneTransform = `rotateX(${clamp(sensor.beta * 0.55, -60, 60)}deg) rotateY(${clamp(
-    sensor.gamma * 0.75,
-    -65,
-    65
-  )}deg) rotateZ(${clamp((sensor.alpha - 24) * 0.2, -35, 35)}deg)`;
+  // Exact W3C DeviceOrientation intrinsic Z(alpha) -> X'(beta) -> Y''(gamma) rotation mapped to CSS 3D:
+  // rotateX(90deg) places the CSS upright phone into W3C flat reference (alpha=0, beta=0, gamma=0).
+  // Relative heading deltaAlpha = alpha - alphaOrigin keeps the 3D phone facing the viewer regardless of room direction.
+  const deltaAlpha = sensor.alpha - alphaOrigin;
+  const phoneTransform = `rotateX(90deg) rotateZ(${-deltaAlpha}deg) rotateX(${-sensor.beta}deg) rotateY(${sensor.gamma}deg)`;
 
   return (
     <section id="motion-sensors" className="section section-alt">
@@ -294,7 +323,11 @@ export const MotionSensorsSection: React.FC = () => {
                     Try it (Enable Sensors)
                   </button>
                 )}
-                {mode !== 'live' && (
+                {mode === 'live' ? (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleZeroHeading}>
+                    Zero Heading (α)
+                  </button>
+                ) : (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
                     Reset
                   </button>
@@ -314,10 +347,14 @@ export const MotionSensorsSection: React.FC = () => {
               onKeyDown={(e) => {
                 if (mode === 'live') return;
                 let { alpha, beta, gamma } = latestRef.current;
-                if (e.key === 'ArrowLeft') gamma = clamp(gamma - 8, -90, 90);
-                else if (e.key === 'ArrowRight') gamma = clamp(gamma + 8, -90, 90);
-                else if (e.key === 'ArrowUp') beta = clamp(beta + 8, -180, 180);
-                else if (e.key === 'ArrowDown') beta = clamp(beta - 8, -180, 180);
+                if (e.key === 'ArrowLeft') {
+                  if (e.shiftKey) alpha = normalizeAlpha(alpha + 10);
+                  else gamma = clamp(gamma - 8, -90, 90);
+                } else if (e.key === 'ArrowRight') {
+                  if (e.shiftKey) alpha = normalizeAlpha(alpha - 10);
+                  else gamma = clamp(gamma + 8, -90, 90);
+                } else if (e.key === 'ArrowUp') beta = clamp(beta - 8, -180, 180);
+                else if (e.key === 'ArrowDown') beta = clamp(beta + 8, -180, 180);
                 else return;
                 e.preventDefault();
                 latestRef.current = { alpha, beta, gamma, rotRate: 45, accel: 9.85 };
@@ -341,9 +378,17 @@ export const MotionSensorsSection: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="phone-3d-face phone-3d-back" />
+                  <div className="phone-3d-face phone-3d-back">
+                    <div className="p3d-camera-module">
+                      <span className="p3d-lens" />
+                      <span className="p3d-lens" />
+                    </div>
+                    <div className="p3d-back-label">BACK</div>
+                  </div>
                   <div className="phone-3d-edge-left" />
                   <div className="phone-3d-edge-right" />
+                  <div className="phone-3d-edge-top" />
+                  <div className="phone-3d-edge-bottom" />
 
                   {/* X, Y, Z Axis indicators */}
                   <div className="axis-pin axis-x">
@@ -414,10 +459,10 @@ export const MotionSensorsSection: React.FC = () => {
 
             <p className="sensor-note">
               {mode === 'live'
-                ? 'Reading live hardware DeviceOrientation & DeviceMotion sensors from your phone.'
+                ? 'True W3C gravity orientation active (β = 0° flat, β = 90° vertical). Tap "Zero Heading (α)" anytime to re-center your compass facing direction.'
                 : mode === 'denied'
                   ? 'Sensor permission was declined — drag the 3D phone above to explore tilt axes.'
-                  : 'Live hardware sensors activate automatically on mobile devices. On desktop, drag the 3D phone (or use arrow keys) to tilt it.'}
+                  : 'Live hardware sensors activate automatically on mobile devices. On desktop, drag to tilt pitch/roll (hold Shift + drag to spin yaw α).'}
             </p>
           </Reveal>
 

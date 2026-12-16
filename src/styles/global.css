@@ -1220,7 +1220,6 @@ html.dark .site-header {
   width: 118px;
   height: 204px;
   transform-style: preserve-3d;
-  transition: transform 0.05s linear;
   will-change: transform;
 }
 
@@ -1246,6 +1245,37 @@ html.dark .site-header {
   background: linear-gradient(155deg, #312e81, #0f172a);
   border: 2px solid #6366f1;
   transform: rotateY(180deg) translateZ(7px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.p3d-camera-module {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.p3d-lens {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #020617;
+  border: 2px solid #38bdf8;
+}
+
+.p3d-back-label {
+  align-self: center;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
 }
 
 .phone-3d-edge-left,
@@ -1265,6 +1295,25 @@ html.dark .site-header {
 .phone-3d-edge-right {
   right: -7px;
   transform: rotateY(90deg);
+}
+
+.phone-3d-edge-top,
+.phone-3d-edge-bottom {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  height: 14px;
+  background: #334155;
+}
+
+.phone-3d-edge-top {
+  top: -7px;
+  transform: rotateX(90deg);
+}
+
+.phone-3d-edge-bottom {
+  bottom: -7px;
+  transform: rotateX(-90deg);
 }
 
 .p3d-speaker {
