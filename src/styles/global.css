@@ -1621,6 +1621,51 @@ html.dark .site-header {
   box-shadow: 0 0 0 3px var(--blue-soft);
 }
 
+.rhythm-verdict {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.verdict-pending {
+  background: var(--bg-alt);
+  color: var(--ink);
+}
+
+.verdict-adult {
+  background: var(--blue-soft);
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+.verdict-child {
+  background: var(--teal-soft);
+  border-color: rgba(13, 148, 136, 0.45);
+}
+
+.verdict-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.96rem;
+  margin-bottom: 4px;
+}
+
+.verdict-adult .verdict-head { color: var(--blue); }
+.verdict-child .verdict-head { color: var(--teal-dark); }
+
+.verdict-detail {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--ink-muted);
+}
+
+.ime-note {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
 .typing-stats-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
