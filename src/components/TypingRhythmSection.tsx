@@ -55,7 +55,7 @@ export const TypingRhythmSection: React.FC = () => {
   const lastTypedCharRef = useRef<string | null>(null);
   const prevTextRef = useRef<string>('');
   const seqRef = useRef(0);
-  const skipNextKeyUpRef = useRef(false);
+  const lastBulkEventAtRef = useRef<number>(0);
 
   useEffect(() => {
     return sensorManager.subscribe(setLiveSensor);
@@ -83,7 +83,7 @@ export const TypingRhythmSection: React.FC = () => {
     // Reject bulk inserts/autofill bursts (>2 characters added at once) from timing analysis
     if (next.length - prev.length > 2) {
       setPasteFlagged(true);
-      skipNextKeyUpRef.current = true;
+      lastBulkEventAtRef.current = performance.now();
       return;
     }
 
@@ -103,12 +103,10 @@ export const TypingRhythmSection: React.FC = () => {
   };
 
   const handleKeyUp = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (skipNextKeyUpRef.current) {
-      skipNextKeyUpRef.current = false;
+    const now = performance.now();
+    if (now - lastBulkEventAtRef.current < 80) {
       return;
     }
-
-    const now = performance.now();
     const idKey = e.code || e.key || 'ime';
     const downTime = downTimesRef.current.get(idKey) ?? lastDownRef.current;
     downTimesRef.current.delete(idKey);
@@ -170,7 +168,7 @@ export const TypingRhythmSection: React.FC = () => {
     setSamples([]);
     setIsMobileIme(false);
     setPasteFlagged(false);
-    skipNextKeyUpRef.current = false;
+    lastBulkEventAtRef.current = 0;
     downTimesRef.current.clear();
     lastReleaseRef.current = null;
     lastDownRef.current = null;
@@ -178,26 +176,27 @@ export const TypingRhythmSection: React.FC = () => {
   };
 
   const analysis = useMemo(() => {
-    const cleanAlphaChars = text.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const charList = Array.from(cleanAlphaChars);
-    const uniqueChars = new Set(charList).size;
+    const recentText = text.slice(-120);
+    const allChars = Array.from(recentText.toLowerCase().replace(/\s+/g, ''));
+    const uniqueChars = new Set(allChars).size;
 
     let maxConsecutive = 0;
     let curRun = 0;
     let prevChar = '';
     const charCounts = new Map<string, number>();
-    for (const ch of charList) {
+    for (const ch of allChars) {
       curRun = ch === prevChar ? curRun + 1 : 1;
       if (curRun > maxConsecutive) maxConsecutive = curRun;
       prevChar = ch;
       charCounts.set(ch, (charCounts.get(ch) ?? 0) + 1);
     }
-    const maxCharRatio = charList.length > 0 ? Math.max(...charCounts.values()) / charList.length : 0;
+    const maxCharRatio = allChars.length > 0 ? Math.max(...charCounts.values()) / allChars.length : 0;
 
-    const words = text
+    const words = recentText
       .trim()
       .toLowerCase()
       .split(/\s+/)
+      .map((w) => w.replace(/^[\p{P}\p{S}]+|[\p{P}\p{S}]+$/gu, ''))
       .filter((w) => w.length > 0);
     const wordCounts = new Map<string, number>();
     for (const w of words) {
@@ -234,25 +233,38 @@ export const TypingRhythmSection: React.FC = () => {
         (Math.max(...motionSamples.map((s) => s.gamma)) - Math.min(...motionSamples.map((s) => s.gamma)))
       : 0;
 
+    const isMashSpeed =
+      rrSamples.length >= 4 &&
+      (rapidCount / rrSamples.length >= 0.35 ||
+        (validRrs.length >= 3 && (medianRr < 75 || (words.length <= 1 && allChars.length >= 6 && medianRr < 85))));
+
     // Anomaly detection
     let anomalyReason: string | null = null;
     if (pasteFlagged) {
       anomalyReason = 'Paste or bulk autofill detected — please type naturally key by key.';
-    } else if (charList.length >= 4 && (maxConsecutive >= 3 || (charList.length >= 6 && (uniqueChars < 4 || maxCharRatio > 0.45)))) {
-      anomalyReason = 'Repeated identical letters detected — type a natural word or phrase with varied keys.';
-    } else if (words.length >= 3 && (uniqueWords <= 1 || maxWordRepeats >= 3)) {
-      anomalyReason = 'Repeated same word detected — type varied natural words instead of repeating one word.';
-    } else if (rrSamples.length >= 4 && (rapidCount / rrSamples.length >= 0.35 || (validRrs.length >= 3 && medianRr < 75))) {
-      anomalyReason = 'Unrealistically rapid key-mashing detected (< 65 ms/key) — outliers filtered.';
+    } else if (
+      allChars.length >= 4 &&
+      (maxConsecutive >= 4 || (allChars.length >= 6 && (uniqueChars <= 2 || maxCharRatio > 0.6)))
+    ) {
+      anomalyReason = 'Repeated or low-variety characters detected — type a natural word or phrase with varied keys.';
+    } else if (
+      (words.length >= 3 && (uniqueWords <= 1 || maxWordRepeats >= 3)) ||
+      (words.length >= 4 && uniqueWords <= 2)
+    ) {
+      anomalyReason = 'Repeated word pattern detected — type varied natural words instead of repeating a loop.';
+    } else if (isMashSpeed) {
+      anomalyReason = 'Unrealistically rapid key-mashing detected — outliers filtered.';
     } else if (hasMotionFusion && avgGyro > 120) {
       anomalyReason = 'Excessive phone shaking detected (> 120 deg/s) — hold your phone normally while typing.';
     }
 
     // Combined Keystroke + Gyro fusion score (0 = adult-like, 1 = child-like)
-    // Midpoint 0.50 corresponds to 510 ms (between Paper 3 adult UU1 481-487 ms and child UU1 529-689 ms)
+    // Primary baseline 0.50 = 510 ms (Paper 3 adult UU1 481-487 ms vs child UU1 529-689 ms);
+    // live gyro sway applies a bounded +-0.09 adjustment so steady holds do not erase slow typing.
     const typingScore = clamp01((medianRr - 310) / (710 - 310));
     const gyroSwayScore = clamp01((avgGyro - 4) / 28) * 0.6 + clamp01((tiltSway - 2) / 14) * 0.4;
-    const combinedScore = hasMotionFusion ? 0.65 * typingScore + 0.35 * gyroSwayScore : typingScore;
+    const motionDelta = hasMotionFusion ? (gyroSwayScore - 0.35) * 0.14 : 0;
+    const combinedScore = clamp01(typingScore + motionDelta);
     const isFlatMotionless = hasMotionFusion && avgGyro < 0.8 && tiltSway < 0.4;
 
     return {
@@ -390,7 +402,7 @@ export const TypingRhythmSection: React.FC = () => {
                 </span>
                 {analysis.hasMotionFusion ? (
                   <span className="fusion-pill fusion-pill-teal">
-                    Gyro active: {liveSensor.rotRate.toFixed(1)} deg/s · {analysis.tiltSway.toFixed(1)}° sway
+                    Gyro avg: {analysis.avgGyro.toFixed(1)} deg/s · {analysis.tiltSway.toFixed(1)}° sway
                     {analysis.isFlatMotionless ? ' (lying still)' : ''}
                   </span>
                 ) : liveSensor.needsPermission ? (
