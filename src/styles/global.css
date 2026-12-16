@@ -1378,6 +1378,8 @@ html.dark .site-header {
   font-size: 0.68rem;
   font-weight: 800;
   white-space: nowrap;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .axis-tag {

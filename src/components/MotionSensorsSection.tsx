@@ -104,12 +104,16 @@ const CircularGauge: React.FC<CircularGaugeProps> = ({
 export const MotionSensorsSection: React.FC = () => {
   const [sensor, setSensor] = useState<SensorState>(DEFAULT_DESKTOP_SENSOR);
   const [alphaOrigin, setAlphaOrigin] = useState<number>(0);
+  const [followYaw, setFollowYaw] = useState<boolean>(true);
   const [mode, setMode] = useState<'drag' | 'live' | 'permission-needed' | 'denied'>('drag');
   const [needsIosPermission, setNeedsIosPermission] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const latestRef = useRef<SensorState>(DEFAULT_DESKTOP_SENSOR);
   const alphaOriginRef = useRef<number | null>(null);
+  const liveStartTimeRef = useRef<number | null>(null);
+  const sectionVisibleRef = useRef<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number; alpha: number; beta: number; gamma: number; shift: boolean } | null>(
     null
   );
@@ -133,9 +137,19 @@ export const MotionSensorsSection: React.FC = () => {
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.alpha === null && e.beta === null && e.gamma === null) return;
       const nextAlpha = e.alpha !== null ? normalizeAlpha(e.alpha) : latestRef.current.alpha;
-      if (e.alpha !== null && alphaOriginRef.current === null) {
-        alphaOriginRef.current = nextAlpha;
-        setAlphaOrigin(nextAlpha);
+      const now = performance.now();
+
+      if (e.alpha !== null) {
+        if (liveStartTimeRef.current === null) {
+          liveStartTimeRef.current = now;
+        }
+        // Calibrate starting heading once the section is visible and sensor fusion has settled (~250 ms),
+        // skipping initial 0.0 startup frames that some mobile browsers emit before magnetometer lock.
+        const settled = now - liveStartTimeRef.current > 250;
+        if (alphaOriginRef.current === null && sectionVisibleRef.current && settled && nextAlpha !== 0) {
+          alphaOriginRef.current = nextAlpha;
+          setAlphaOrigin(nextAlpha);
+        }
       }
       if (!gotReading) {
         gotReading = true;
@@ -179,6 +193,31 @@ export const MotionSensorsSection: React.FC = () => {
       window.removeEventListener('devicemotion', onMotion, true);
     };
   }, [scheduleUpdate]);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (!('IntersectionObserver' in window)) {
+      sectionVisibleRef.current = true;
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            sectionVisibleRef.current = true;
+            if (alphaOriginRef.current === null && latestRef.current.alpha !== 0) {
+              alphaOriginRef.current = latestRef.current.alpha;
+              setAlphaOrigin(latestRef.current.alpha);
+            }
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
@@ -287,7 +326,8 @@ export const MotionSensorsSection: React.FC = () => {
   // Exact W3C DeviceOrientation intrinsic Z(alpha) -> X'(beta) -> Y''(gamma) rotation mapped to CSS 3D:
   // rotateX(90deg) places the CSS upright phone into W3C flat reference (alpha=0, beta=0, gamma=0).
   // Relative heading deltaAlpha = alpha - alphaOrigin keeps the 3D phone facing the viewer regardless of room direction.
-  const deltaAlpha = sensor.alpha - alphaOrigin;
+  const activeOrigin = alphaOriginRef.current ?? latestRef.current.alpha;
+  const deltaAlpha = mode === 'live' ? (followYaw ? sensor.alpha - activeOrigin : 0) : sensor.alpha - alphaOrigin;
   const phoneTransform = `rotateX(90deg) rotateZ(${-deltaAlpha}deg) rotateX(${-sensor.beta}deg) rotateY(${sensor.gamma}deg)`;
 
   return (
@@ -324,9 +364,19 @@ export const MotionSensorsSection: React.FC = () => {
                   </button>
                 )}
                 {mode === 'live' ? (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleZeroHeading}>
-                    Zero Heading (α)
-                  </button>
+                  <>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleZeroHeading}>
+                      Zero Heading (α)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setFollowYaw((y) => !y)}
+                      aria-pressed={followYaw}
+                    >
+                      {followYaw ? 'Yaw: ON' : 'Yaw: OFF'}
+                    </button>
+                  </>
                 ) : (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
                     Reset
@@ -336,6 +386,7 @@ export const MotionSensorsSection: React.FC = () => {
             </div>
 
             <div
+              ref={stageRef}
               className={`phone-3d-viewport ${isDragging ? 'is-dragging' : ''}`}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
