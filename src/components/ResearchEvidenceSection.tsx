@@ -151,6 +151,26 @@ export const ResearchEvidenceSection: React.FC = () => {
           </div>
         </Reveal>
 
+        <Reveal delayMs={160}>
+          <div className="card research-demo-callout">
+            <div className="research-demo-copy">
+              <h3 className="card-title">Try the research demo</h3>
+              <p className="card-text">
+                Dr. Soumen Roy&apos;s Biometric Intelligence System predicts age group, gender and handedness from how
+                you type &lsquo;kolkata&rsquo;. Works best on a laptop/desktop keyboard; it may load slowly.
+              </p>
+            </div>
+            <a
+              href="https://soumenroy.shinyapps.io/shiny_project/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary btn-sm research-demo-btn"
+            >
+              Open research demo ↗
+            </a>
+          </div>
+        </Reveal>
+
         <Reveal delayMs={180}>
           <div className="card roadmap-card">
             <div className="roadmap-head">

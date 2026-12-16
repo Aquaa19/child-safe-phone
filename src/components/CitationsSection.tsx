@@ -49,6 +49,25 @@ export const CitationsSection: React.FC = () => {
               </div>
             </Reveal>
           ))}
+          <Reveal as="li" delayMs={210} className="card citation-card">
+            <div className="citation-num" aria-hidden="true">
+              [4]
+            </div>
+            <div className="citation-body">
+              <div className="citation-meta">
+                <span className="citation-authors">Roy, S.</span> — Biometric Intelligence System: Keystroke
+                Dynamics-Based Personal Attribute Identification (live Shiny web app).{' '}
+                <a
+                  href="https://soumenroy.shinyapps.io/shiny_project/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="citation-link"
+                >
+                  https://soumenroy.shinyapps.io/shiny_project/
+                </a>
+              </div>
+            </div>
+          </Reveal>
         </ol>
       </div>
     </section>

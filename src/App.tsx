@@ -7,13 +7,9 @@ import { MoonIcon, SunIcon } from './components/Icons';
 import { MotionSensorsSection } from './components/MotionSensorsSection';
 import { OurIdeaSection } from './components/OurIdeaSection';
 import { ProblemSection } from './components/ProblemSection';
-import { QrSection } from './components/QrSection';
 import { ResearchEvidenceSection } from './components/ResearchEvidenceSection';
 import { TypingRhythmSection } from './components/TypingRhythmSection';
 import { PROJECT_INFO } from './data/researchData';
-
-// Populated after initial production deployment when QR assets are generated.
-const LIVE_URL = 'https://sfic-arkadyutimandal.vercel.app';
 
 export function App() {
   const [dark, setDark] = useState<boolean>(() => {
@@ -92,7 +88,6 @@ export function App() {
         <ResearchEvidenceSection />
         <BenefitsSection />
         <CitationsSection />
-        {LIVE_URL && <QrSection liveUrl={LIVE_URL} />}
       </main>
 
       <Footer />

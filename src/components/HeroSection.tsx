@@ -21,6 +21,14 @@ export const HeroSection: React.FC = () => {
             <span className="pill pill-outline">{PROJECT_INFO.event} · {PROJECT_INFO.date}</span>
           </div>
 
+          <div className="hero-brand-wrap">
+            <div className="hero-brand-name">
+              <span className="brand-word-child">Child</span>
+              <span className="brand-word-sense">Sense</span>
+            </div>
+            <p className="hero-brand-tagline">The phone that knows it&rsquo;s a child.</p>
+          </div>
+
           <h1 className="hero-title">{PROJECT_INFO.title}</h1>
 
           <div className="author-band" role="region" aria-label="Presenter and guide">
