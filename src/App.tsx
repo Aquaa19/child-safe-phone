@@ -13,7 +13,7 @@ import { TypingRhythmSection } from './components/TypingRhythmSection';
 import { PROJECT_INFO } from './data/researchData';
 
 // Populated after initial production deployment when QR assets are generated.
-const LIVE_URL = 'https://site-two-sable-75.vercel.app';
+const LIVE_URL = 'https://sfic-arkadyutimandal.vercel.app';
 
 export function App() {
   const [dark, setDark] = useState<boolean>(() => {
