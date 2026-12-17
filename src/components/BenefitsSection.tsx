@@ -5,11 +5,11 @@ import { Reveal } from './Reveal';
 
 export const BenefitsSection: React.FC = () => {
   return (
-    <section id="who-benefits" className="section">
+    <section id="who-benefits" className="section section-alt">
       <div className="container">
         <Reveal>
           <div className="section-header">
-            <span className="eyebrow">06 · Who Benefits</span>
+            <span className="eyebrow">05 · Who Benefits</span>
             <h2 className="section-title">Designed for everyday families, schools &amp; safer childhoods</h2>
             <p className="section-lead">
               By moving age-group protection onto the device itself, the system adds an automatic, privacy-conscious

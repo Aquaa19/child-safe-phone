@@ -1,8 +1,13 @@
 import React from 'react';
 import { PROJECT_INFO } from '../data/researchData';
 import { ArrowRightIcon, GyroIcon, KeyboardIcon, LockIcon, ShieldCheckIcon } from './Icons';
+import type { DemoTab } from './LiveDemosSection';
 
-export const HeroSection: React.FC = () => {
+interface HeroSectionProps {
+  onOpenDemoTab?: (tab: DemoTab) => void;
+}
+
+export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenDemoTab }) => {
   return (
     <section id="hero" className="hero-section">
       <div className="hero-bg" aria-hidden="true">
@@ -51,12 +56,20 @@ export const HeroSection: React.FC = () => {
           <p className="hero-subtitle">{PROJECT_INFO.subtitle}</p>
 
           <div className="hero-actions">
-            <a href="#motion-sensors" className="btn btn-primary">
+            <a
+              href="#motion-sensors"
+              className="btn btn-primary"
+              onClick={() => onOpenDemoTab?.('motion')}
+            >
               <GyroIcon size={19} />
               <span>Try 3D Sensor Demo</span>
               <ArrowRightIcon size={16} />
             </a>
-            <a href="#typing-rhythm" className="btn btn-secondary">
+            <a
+              href="#typing-rhythm"
+              className="btn btn-secondary"
+              onClick={() => onOpenDemoTab?.('typing')}
+            >
               <KeyboardIcon size={19} />
               <span>Test Typing Rhythm</span>
             </a>

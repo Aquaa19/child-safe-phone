@@ -102,7 +102,11 @@ const CircularGauge: React.FC<CircularGaugeProps> = ({
   );
 };
 
-export const MotionSensorsSection: React.FC = () => {
+interface MotionSensorsSectionProps {
+  embedded?: boolean;
+}
+
+export const MotionSensorsSection: React.FC<MotionSensorsSectionProps> = ({ embedded = false }) => {
   const [sensor, setSensor] = useState<SensorState>(DEFAULT_DESKTOP_SENSOR);
   const [alphaOrigin, setAlphaOrigin] = useState<number>(0);
   const [followYaw, setFollowYaw] = useState<boolean>(true);
@@ -264,6 +268,177 @@ export const MotionSensorsSection: React.FC = () => {
   const deltaAlpha = mode === 'live' ? (followYaw ? sensor.alpha - activeOrigin : 0) : sensor.alpha - alphaOrigin;
   const phoneTransform = `rotateX(90deg) rotateZ(${-deltaAlpha}deg) rotateX(${-sensor.beta}deg) rotateY(${sensor.gamma}deg)`;
 
+  const stageCard = (
+    <div className="card sensor-stage-card">
+      <div className="sensor-stage-header">
+        <span className={`mode-pill ${mode === 'live' ? 'mode-live' : 'mode-drag'}`}>
+          <span className="pill-dot" aria-hidden="true" />
+          {mode === 'live' ? 'Live Mobile Sensors Active' : 'Interactive 3D Phone (Drag to Tilt)'}
+        </span>
+        <div className="sensor-stage-actions">
+          {needsIosPermission && mode !== 'live' && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleEnableIosSensors}>
+              Try it (Enable Sensors)
+            </button>
+          )}
+          {mode === 'live' ? (
+            <>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleZeroHeading}>
+                Zero Heading (α)
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setFollowYaw((y) => !y)}
+                aria-pressed={followYaw}
+              >
+                {followYaw ? 'Yaw: ON' : 'Yaw: OFF'}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div
+        ref={stageRef}
+        className={`phone-3d-viewport ${isDragging ? 'is-dragging' : ''}`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        role="region"
+        aria-label="Interactive 3D smartphone showing X, Y, and Z orientation axes"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (mode === 'live') return;
+          let { alpha, beta, gamma } = latestRef.current;
+          if (e.key === 'ArrowLeft') {
+            if (e.shiftKey) alpha = normalizeAlpha(alpha + 10);
+            else gamma = clamp(gamma - 8, -90, 90);
+          } else if (e.key === 'ArrowRight') {
+            if (e.shiftKey) alpha = normalizeAlpha(alpha - 10);
+            else gamma = clamp(gamma + 8, -90, 90);
+          } else if (e.key === 'ArrowUp') beta = clamp(beta - 8, -180, 180);
+          else if (e.key === 'ArrowDown') beta = clamp(beta + 8, -180, 180);
+          else return;
+          e.preventDefault();
+          latestRef.current = { alpha, beta, gamma, rotRate: 45, accel: 9.85 };
+          scheduleUpdate();
+        }}
+      >
+        <div className="phone-3d-scene">
+          <div className="phone-3d-body" style={{ transform: phoneTransform }}>
+            <div className="phone-3d-face phone-3d-front">
+              <div className="p3d-speaker" />
+              <div className="p3d-screen">
+                <div className="p3d-gyro-badge">W3C Orientation</div>
+                <div className="p3d-readout">
+                  <span>α {sensor.alpha.toFixed(0)}°</span>
+                  <span>β {sensor.beta.toFixed(0)}°</span>
+                  <span>γ {sensor.gamma.toFixed(0)}°</span>
+                </div>
+                <div className="p3d-kbd">
+                  <span /><span /><span /><span /><span />
+                  <span /><span /><span /><span /><span />
+                </div>
+              </div>
+            </div>
+            <div className="phone-3d-face phone-3d-back">
+              <div className="p3d-camera-module">
+                <span className="p3d-lens" />
+                <span className="p3d-lens" />
+              </div>
+              <div className="p3d-back-label">BACK</div>
+            </div>
+            <div className="phone-3d-edge-left" />
+            <div className="phone-3d-edge-right" />
+            <div className="phone-3d-edge-top" />
+            <div className="phone-3d-edge-bottom" />
+
+            <div className="axis-pin axis-x">
+              <span className="axis-line" />
+              <span className="axis-tag">X (β)</span>
+            </div>
+            <div className="axis-pin axis-y">
+              <span className="axis-line" />
+              <span className="axis-tag">Y (γ)</span>
+            </div>
+            <div className="axis-pin axis-z">
+              <span className="axis-dot" />
+              <span className="axis-tag">Z (α) out</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="gauges-grid">
+        <CircularGauge
+          label="Alpha"
+          symbol="α"
+          axis="Z-axis"
+          value={sensor.alpha}
+          min={0}
+          max={360}
+          unit="°"
+          colorClass="gauge-blue"
+        />
+        <CircularGauge
+          label="Beta"
+          symbol="β"
+          axis="X-axis"
+          value={sensor.beta}
+          min={-180}
+          max={180}
+          unit="°"
+          colorClass="gauge-purple"
+        />
+        <CircularGauge
+          label="Gamma"
+          symbol="γ"
+          axis="Y-axis"
+          value={sensor.gamma}
+          min={-90}
+          max={90}
+          unit="°"
+          colorClass="gauge-teal"
+        />
+      </div>
+
+      <div className="motion-extra-row">
+        <div className="motion-chip">
+          <span className="motion-chip-sym">ω</span>
+          <div>
+            <div className="motion-chip-label">Rotation rate (gyro)</div>
+            <div className="motion-chip-val">{sensor.rotRate.toFixed(1)} deg/s</div>
+          </div>
+        </div>
+        <div className="motion-chip">
+          <span className="motion-chip-sym">a</span>
+          <div>
+            <div className="motion-chip-label">Acceleration (x, y, z)</div>
+            <div className="motion-chip-val">{sensor.accel.toFixed(2)} m/s²</div>
+          </div>
+        </div>
+      </div>
+
+      <p className="sensor-note">
+        {mode === 'live'
+          ? 'True W3C gravity orientation active (β = 0° flat, β = 90° vertical). Tap "Zero Heading (α)" anytime to re-center your compass facing direction.'
+          : mode === 'denied'
+            ? 'Sensor permission was declined — drag the 3D phone above to explore tilt axes.'
+            : 'Live hardware sensors activate automatically on mobile devices. On desktop, drag to tilt pitch/roll (hold Shift + drag to spin yaw α).'}
+      </p>
+    </div>
+  );
+
+  if (embedded) {
+    return stageCard;
+  }
+
   return (
     <section id="motion-sensors" className="section section-alt">
       <div className="container">
@@ -285,170 +460,7 @@ export const MotionSensorsSection: React.FC = () => {
         </Reveal>
 
         <div className="sensors-layout">
-          <Reveal className="card sensor-stage-card">
-            <div className="sensor-stage-header">
-              <span className={`mode-pill ${mode === 'live' ? 'mode-live' : 'mode-drag'}`}>
-                <span className="pill-dot" aria-hidden="true" />
-                {mode === 'live' ? 'Live Mobile Sensors Active' : 'Interactive 3D Phone (Drag to Tilt)'}
-              </span>
-              <div className="sensor-stage-actions">
-                {needsIosPermission && mode !== 'live' && (
-                  <button type="button" className="btn btn-primary btn-sm" onClick={handleEnableIosSensors}>
-                    Try it (Enable Sensors)
-                  </button>
-                )}
-                {mode === 'live' ? (
-                  <>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleZeroHeading}>
-                      Zero Heading (α)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setFollowYaw((y) => !y)}
-                      aria-pressed={followYaw}
-                    >
-                      {followYaw ? 'Yaw: ON' : 'Yaw: OFF'}
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={handleReset}>
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div
-              ref={stageRef}
-              className={`phone-3d-viewport ${isDragging ? 'is-dragging' : ''}`}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              role="region"
-              aria-label="Interactive 3D smartphone showing X, Y, and Z orientation axes"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (mode === 'live') return;
-                let { alpha, beta, gamma } = latestRef.current;
-                if (e.key === 'ArrowLeft') {
-                  if (e.shiftKey) alpha = normalizeAlpha(alpha + 10);
-                  else gamma = clamp(gamma - 8, -90, 90);
-                } else if (e.key === 'ArrowRight') {
-                  if (e.shiftKey) alpha = normalizeAlpha(alpha - 10);
-                  else gamma = clamp(gamma + 8, -90, 90);
-                } else if (e.key === 'ArrowUp') beta = clamp(beta - 8, -180, 180);
-                else if (e.key === 'ArrowDown') beta = clamp(beta + 8, -180, 180);
-                else return;
-                e.preventDefault();
-                latestRef.current = { alpha, beta, gamma, rotRate: 45, accel: 9.85 };
-                scheduleUpdate();
-              }}
-            >
-              <div className="phone-3d-scene">
-                <div className="phone-3d-body" style={{ transform: phoneTransform }}>
-                  <div className="phone-3d-face phone-3d-front">
-                    <div className="p3d-speaker" />
-                    <div className="p3d-screen">
-                      <div className="p3d-gyro-badge">W3C Orientation</div>
-                      <div className="p3d-readout">
-                        <span>α {sensor.alpha.toFixed(0)}°</span>
-                        <span>β {sensor.beta.toFixed(0)}°</span>
-                        <span>γ {sensor.gamma.toFixed(0)}°</span>
-                      </div>
-                      <div className="p3d-kbd">
-                        <span /><span /><span /><span /><span />
-                        <span /><span /><span /><span /><span />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="phone-3d-face phone-3d-back">
-                    <div className="p3d-camera-module">
-                      <span className="p3d-lens" />
-                      <span className="p3d-lens" />
-                    </div>
-                    <div className="p3d-back-label">BACK</div>
-                  </div>
-                  <div className="phone-3d-edge-left" />
-                  <div className="phone-3d-edge-right" />
-                  <div className="phone-3d-edge-top" />
-                  <div className="phone-3d-edge-bottom" />
-
-                  <div className="axis-pin axis-x">
-                    <span className="axis-line" />
-                    <span className="axis-tag">X (β)</span>
-                  </div>
-                  <div className="axis-pin axis-y">
-                    <span className="axis-line" />
-                    <span className="axis-tag">Y (γ)</span>
-                  </div>
-                  <div className="axis-pin axis-z">
-                    <span className="axis-dot" />
-                    <span className="axis-tag">Z (α) out</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="gauges-grid">
-              <CircularGauge
-                label="Alpha"
-                symbol="α"
-                axis="Z-axis"
-                value={sensor.alpha}
-                min={0}
-                max={360}
-                unit="°"
-                colorClass="gauge-blue"
-              />
-              <CircularGauge
-                label="Beta"
-                symbol="β"
-                axis="X-axis"
-                value={sensor.beta}
-                min={-180}
-                max={180}
-                unit="°"
-                colorClass="gauge-purple"
-              />
-              <CircularGauge
-                label="Gamma"
-                symbol="γ"
-                axis="Y-axis"
-                value={sensor.gamma}
-                min={-90}
-                max={90}
-                unit="°"
-                colorClass="gauge-teal"
-              />
-            </div>
-
-            <div className="motion-extra-row">
-              <div className="motion-chip">
-                <span className="motion-chip-sym">ω</span>
-                <div>
-                  <div className="motion-chip-label">Rotation rate (gyro)</div>
-                  <div className="motion-chip-val">{sensor.rotRate.toFixed(1)} deg/s</div>
-                </div>
-              </div>
-              <div className="motion-chip">
-                <span className="motion-chip-sym">a</span>
-                <div>
-                  <div className="motion-chip-label">Acceleration (x, y, z)</div>
-                  <div className="motion-chip-val">{sensor.accel.toFixed(2)} m/s²</div>
-                </div>
-              </div>
-            </div>
-
-            <p className="sensor-note">
-              {mode === 'live'
-                ? 'True W3C gravity orientation active (β = 0° flat, β = 90° vertical). Tap "Zero Heading (α)" anytime to re-center your compass facing direction.'
-                : mode === 'denied'
-                  ? 'Sensor permission was declined — drag the 3D phone above to explore tilt axes.'
-                  : 'Live hardware sensors activate automatically on mobile devices. On desktop, drag to tilt pitch/roll (hold Shift + drag to spin yaw α).'}
-            </p>
-          </Reveal>
+          <Reveal className="sensor-stage-wrap">{stageCard}</Reveal>
         </div>
       </div>
     </section>

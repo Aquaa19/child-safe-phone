@@ -4,11 +4,10 @@ import { CitationsSection } from './components/CitationsSection';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { MoonIcon, SunIcon } from './components/Icons';
-import { MotionSensorsSection } from './components/MotionSensorsSection';
+import { DemoTab, LiveDemosSection } from './components/LiveDemosSection';
 import { OurIdeaSection } from './components/OurIdeaSection';
 import { ProblemSection } from './components/ProblemSection';
 import { ResearchEvidenceSection } from './components/ResearchEvidenceSection';
-import { TypingRhythmSection } from './components/TypingRhythmSection';
 import { PROJECT_INFO } from './data/researchData';
 
 export function App() {
@@ -16,6 +15,25 @@ export function App() {
     if (typeof document === 'undefined') return false;
     return document.documentElement.classList.contains('dark');
   });
+
+  const [activeDemoTab, setActiveDemoTab] = useState<DemoTab>(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#motion-sensors') {
+      return 'motion';
+    }
+    return 'typing';
+  });
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      if (window.location.hash === '#motion-sensors') {
+        setActiveDemoTab('motion');
+      } else if (window.location.hash === '#typing-rhythm' || window.location.hash === '#live-demos') {
+        setActiveDemoTab('typing');
+      }
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -58,10 +76,14 @@ export function App() {
           </a>
 
           <nav className="header-nav" aria-label="Page sections">
+            <a href="#typing-rhythm" onClick={() => setActiveDemoTab('typing')}>
+              Typing Demo
+            </a>
+            <a href="#motion-sensors" onClick={() => setActiveDemoTab('motion')}>
+              3D Sensors
+            </a>
             <a href="#problem">Problem</a>
             <a href="#our-idea">How It Works</a>
-            <a href="#motion-sensors">Sensors</a>
-            <a href="#typing-rhythm">Typing Demo</a>
             <a href="#research-evidence">Evidence</a>
             <a href="#research-behind-this">Citations</a>
           </nav>
@@ -80,11 +102,10 @@ export function App() {
       </header>
 
       <main id="main-content">
-        <HeroSection />
+        <HeroSection onOpenDemoTab={setActiveDemoTab} />
+        <LiveDemosSection activeTab={activeDemoTab} onSelectTab={setActiveDemoTab} />
         <ProblemSection />
         <OurIdeaSection />
-        <MotionSensorsSection />
-        <TypingRhythmSection />
         <ResearchEvidenceSection />
         <BenefitsSection />
         <CitationsSection />

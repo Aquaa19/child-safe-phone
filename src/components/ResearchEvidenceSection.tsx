@@ -6,11 +6,11 @@ export const ResearchEvidenceSection: React.FC = () => {
   const { ref, visible } = useInViewOnce<HTMLDivElement>(0.15);
 
   return (
-    <section id="research-evidence" className="section section-alt">
+    <section id="research-evidence" className="section">
       <div className="container">
         <Reveal>
           <div className="section-header">
-            <span className="eyebrow">05 · Research Evidence</span>
+            <span className="eyebrow">04 · Research Evidence</span>
             <h2 className="section-title">Published results our prototype builds on</h2>
             <p className="section-lead">
               Our proposed Android system builds directly on three peer-reviewed studies by Dr. Soumen Roy and

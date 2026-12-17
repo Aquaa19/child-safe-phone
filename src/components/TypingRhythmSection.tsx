@@ -42,7 +42,11 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
-export const TypingRhythmSection: React.FC = () => {
+interface TypingRhythmSectionProps {
+  embedded?: boolean;
+}
+
+export const TypingRhythmSection: React.FC<TypingRhythmSectionProps> = ({ embedded = false }) => {
   const [text, setText] = useState('');
   const [samples, setSamples] = useState<KeySample[]>([]);
   const [isMobileIme, setIsMobileIme] = useState(false);
@@ -335,6 +339,138 @@ export const TypingRhythmSection: React.FC = () => {
     return Math.min(1500, Math.max(240, m));
   }, [visibleBars]);
 
+  const cardContent = (
+    <div className="card typing-demo-card">
+      <div className="demo-disclaimer" role="note">
+        <span className="demo-badge">Demonstration Only</span>
+        <span>
+          This browser demo combines outlier-filtered Release to release timing with live gyroscope/motion readings
+          when available — <strong>it is not the trained XGBoost model or a real age prediction</strong>.
+        </span>
+      </div>
+
+      <div className="typing-input-row">
+        <label htmlFor="typing-demo-input" className="sr-only">
+          Type here to measure key hold time and gap between keys
+        </label>
+        <input
+          id="typing-demo-input"
+          type="text"
+          className="typing-input"
+          value={text}
+          onChange={handleChange}
+          onPaste={handlePaste}
+          onKeyDown={handleKeyDown}
+          onKeyUp={handleKeyUp}
+          placeholder='Type a natural word or phrase (e.g. "Kolkata")...'
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button type="button" className="btn btn-secondary btn-sm" onClick={handleClear}>
+          Clear
+        </button>
+      </div>
+
+      <div className={`rhythm-verdict verdict-${demoStatus.kind}`} aria-live="polite">
+        <div className="verdict-top-row">
+          <div className="verdict-head">
+            <ShieldCheckIcon size={24} />
+            <strong className="verdict-title">{demoStatus.title}</strong>
+          </div>
+          <span className="verdict-pill">{demoStatus.badge}</span>
+        </div>
+        <p className="verdict-detail">{demoStatus.detail}</p>
+
+        <div className="fusion-pills">
+          <span className="fusion-pill">
+            Keystroke: {analysis.validCount} clean ({analysis.rapidCount + analysis.pauseCount} outliers filtered)
+          </span>
+          {analysis.hasMotionFusion ? (
+            <span className="fusion-pill fusion-pill-teal">
+              Gyro avg: {analysis.avgGyro.toFixed(1)} deg/s · {analysis.tiltSway.toFixed(1)}° sway
+              {analysis.isFlatMotionless ? ' (lying still)' : ''}
+            </span>
+          ) : liveSensor.needsPermission ? (
+            <button
+              type="button"
+              className="fusion-pill fusion-pill-btn"
+              onClick={() => void sensorManager.requestIosPermission()}
+            >
+              Enable iOS Gyro Fusion
+            </button>
+          ) : (
+            <span className="fusion-pill">Motion: desktop mode (keystroke only)</span>
+          )}
+        </div>
+      </div>
+
+      <div className="typing-stats-row">
+        <div className="typing-stat">
+          <span className="typing-stat-label">Avg Key hold time</span>
+          <span className="typing-stat-val val-blue">{analysis.avgHold} ms</span>
+        </div>
+        <div className="typing-stat">
+          <span className="typing-stat-label">Avg Gap between keys</span>
+          <span className="typing-stat-val val-teal">{analysis.avgGap} ms</span>
+        </div>
+        <div className="typing-stat">
+          <span className="typing-stat-label">Median Release to release*</span>
+          <span className="typing-stat-val val-purple">{analysis.medianRr} ms</span>
+        </div>
+      </div>
+
+      <div className="typing-chart-wrap" aria-label="Live bar chart of key hold and gap durations">
+        <div className="chart-legend">
+          <span className="legend-item">
+            <i className="legend-dot dot-blue" /> Key hold time (ms)
+          </span>
+          <span className="legend-item">
+            <i className="legend-dot dot-teal" /> Gap from previous key (ms)
+          </span>
+        </div>
+
+        {visibleBars.length === 0 ? (
+          <div className="typing-empty">
+            Start typing in the box above to see your last {MAX_BARS} keystrokes appear here.
+          </div>
+        ) : (
+          <div className="typing-bars">
+            {visibleBars.map((s) => {
+              const holdPct = s.holdMs ? Math.max(5, Math.round((s.holdMs / maxVal) * 100)) : 0;
+              const gapPct = s.gapMs > 0 ? Math.max(5, Math.round((s.gapMs / maxVal) * 100)) : 0;
+              return (
+                <div key={s.id} className={`typing-bar-col ${s.isRapidOutlier || s.isPauseOutlier ? 'is-outlier' : ''}`}>
+                  <div className="typing-bar-pair">
+                    <div className="bar-slot" title={`Hold: ${s.holdMs ?? 0} ms`}>
+                      <span className="bar-num">{s.holdMs ?? '–'}</span>
+                      <div className="bar-fill bar-hold" style={{ height: `${holdPct}%` }} />
+                    </div>
+                    <div className="bar-slot" title={`Gap: ${s.gapMs} ms`}>
+                      <span className="bar-num">{s.gapMs > 0 ? s.gapMs : '–'}</span>
+                      <div className="bar-fill bar-gap" style={{ height: `${gapPct}%` }} />
+                    </div>
+                  </div>
+                  <span className="bar-key-label">{s.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {isMobileIme && (
+          <p className="ime-note">
+            Mobile virtual keyboards report synthetic press/release events (~1–10 ms hold, matching 6–7 ms hold times in
+            Paper 3), so <strong>Gap between keys</strong> and <strong>Release to release*</strong> capture your true
+            rhythm.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return cardContent;
+  }
+
   return (
     <section id="typing-rhythm" className="section">
       <div className="container">
@@ -354,133 +490,7 @@ export const TypingRhythmSection: React.FC = () => {
           </div>
         </Reveal>
 
-        <Reveal delayMs={80}>
-          <div className="card typing-demo-card">
-            <div className="demo-disclaimer" role="note">
-              <span className="demo-badge">Demonstration Only</span>
-              <span>
-                This browser demo combines outlier-filtered Release to release timing with live gyroscope/motion
-                readings when available — <strong>it is not the trained XGBoost model or a real age prediction</strong>.
-              </span>
-            </div>
-
-            <div className="typing-input-row">
-              <label htmlFor="typing-demo-input" className="sr-only">
-                Type here to measure key hold time and gap between keys
-              </label>
-              <input
-                id="typing-demo-input"
-                type="text"
-                className="typing-input"
-                value={text}
-                onChange={handleChange}
-                onPaste={handlePaste}
-                onKeyDown={handleKeyDown}
-                onKeyUp={handleKeyUp}
-                placeholder='Type a natural word or phrase (e.g. "Kolkata")...'
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleClear}>
-                Clear
-              </button>
-            </div>
-
-            <div className={`rhythm-verdict verdict-${demoStatus.kind}`} aria-live="polite">
-              <div className="verdict-top-row">
-                <div className="verdict-head">
-                  <ShieldCheckIcon size={24} />
-                  <strong className="verdict-title">{demoStatus.title}</strong>
-                </div>
-                <span className="verdict-pill">{demoStatus.badge}</span>
-              </div>
-              <p className="verdict-detail">{demoStatus.detail}</p>
-
-              <div className="fusion-pills">
-                <span className="fusion-pill">
-                  Keystroke: {analysis.validCount} clean ({analysis.rapidCount + analysis.pauseCount} outliers filtered)
-                </span>
-                {analysis.hasMotionFusion ? (
-                  <span className="fusion-pill fusion-pill-teal">
-                    Gyro avg: {analysis.avgGyro.toFixed(1)} deg/s · {analysis.tiltSway.toFixed(1)}° sway
-                    {analysis.isFlatMotionless ? ' (lying still)' : ''}
-                  </span>
-                ) : liveSensor.needsPermission ? (
-                  <button
-                    type="button"
-                    className="fusion-pill fusion-pill-btn"
-                    onClick={() => void sensorManager.requestIosPermission()}
-                  >
-                    Enable iOS Gyro Fusion
-                  </button>
-                ) : (
-                  <span className="fusion-pill">Motion: desktop mode (keystroke only)</span>
-                )}
-              </div>
-            </div>
-
-            <div className="typing-stats-row">
-              <div className="typing-stat">
-                <span className="typing-stat-label">Avg Key hold time</span>
-                <span className="typing-stat-val val-blue">{analysis.avgHold} ms</span>
-              </div>
-              <div className="typing-stat">
-                <span className="typing-stat-label">Avg Gap between keys</span>
-                <span className="typing-stat-val val-teal">{analysis.avgGap} ms</span>
-              </div>
-              <div className="typing-stat">
-                <span className="typing-stat-label">Median Release to release*</span>
-                <span className="typing-stat-val val-purple">{analysis.medianRr} ms</span>
-              </div>
-            </div>
-
-            <div className="typing-chart-wrap" aria-label="Live bar chart of key hold and gap durations">
-              <div className="chart-legend">
-                <span className="legend-item">
-                  <i className="legend-dot dot-blue" /> Key hold time (ms)
-                </span>
-                <span className="legend-item">
-                  <i className="legend-dot dot-teal" /> Gap from previous key (ms)
-                </span>
-              </div>
-
-              {visibleBars.length === 0 ? (
-                <div className="typing-empty">
-                  Start typing in the box above to see your last {MAX_BARS} keystrokes appear here.
-                </div>
-              ) : (
-                <div className="typing-bars">
-                  {visibleBars.map((s) => {
-                    const holdPct = s.holdMs ? Math.max(5, Math.round((s.holdMs / maxVal) * 100)) : 0;
-                    const gapPct = s.gapMs > 0 ? Math.max(5, Math.round((s.gapMs / maxVal) * 100)) : 0;
-                    return (
-                      <div key={s.id} className={`typing-bar-col ${s.isRapidOutlier || s.isPauseOutlier ? 'is-outlier' : ''}`}>
-                        <div className="typing-bar-pair">
-                          <div className="bar-slot" title={`Hold: ${s.holdMs ?? 0} ms`}>
-                            <span className="bar-num">{s.holdMs ?? '–'}</span>
-                            <div className="bar-fill bar-hold" style={{ height: `${holdPct}%` }} />
-                          </div>
-                          <div className="bar-slot" title={`Gap: ${s.gapMs} ms`}>
-                            <span className="bar-num">{s.gapMs > 0 ? s.gapMs : '–'}</span>
-                            <div className="bar-fill bar-gap" style={{ height: `${gapPct}%` }} />
-                          </div>
-                        </div>
-                        <span className="bar-key-label">{s.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {isMobileIme && (
-                <p className="ime-note">
-                  Mobile virtual keyboards report synthetic press/release events (~1–10 ms hold, matching 6–7 ms hold
-                  times in Paper 3), so <strong>Gap between keys</strong> and <strong>Release to release*</strong>{' '}
-                  capture your true rhythm.
-                </p>
-              )}
-            </div>
-          </div>
-        </Reveal>
+        <Reveal delayMs={80}>{cardContent}</Reveal>
       </div>
     </section>
   );

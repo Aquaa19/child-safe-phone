@@ -5,11 +5,11 @@ import { Reveal } from './Reveal';
 
 export const ProblemSection: React.FC = () => {
   return (
-    <section id="problem" className="section section-alt">
+    <section id="problem" className="section">
       <div className="container">
         <Reveal>
           <div className="section-header">
-            <span className="eyebrow">01 · The Problem</span>
+            <span className="eyebrow">02 · The Problem</span>
             <h2 className="section-title">Children share parents’ phones — and inherit adult risks</h2>
             <p className="section-lead">
               Children below 18 increasingly use smartphones shared with their parents. AI-driven recommendation systems

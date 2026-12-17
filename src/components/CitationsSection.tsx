@@ -5,11 +5,11 @@ import { Reveal } from './Reveal';
 
 export const CitationsSection: React.FC = () => {
   return (
-    <section id="research-behind-this" className="section section-alt">
+    <section id="research-behind-this" className="section">
       <div className="container">
         <Reveal>
           <div className="section-header">
-            <span className="eyebrow">07 · Research Behind This</span>
+            <span className="eyebrow">06 · Research Behind This</span>
             <h2 className="section-title">
               <span className="inline-icon-heading">
                 <BookIcon size={28} className="accent-blue-icon" />

@@ -53,12 +53,12 @@ export const OurIdeaSection: React.FC = () => {
   const currentDetail = FLOW_STEPS.find((s) => s.step === activeStep) ?? FLOW_STEPS[0];
 
   return (
-    <section id="our-idea" className="section">
+    <section id="our-idea" className="section section-alt">
       <div className="container">
         <Reveal>
           <div className="section-header section-header-row">
             <div>
-              <span className="eyebrow">02 · Our Idea</span>
+              <span className="eyebrow">03 · Our Idea</span>
               <h2 className="section-title">How the phone switches to child-safe mode automatically</h2>
               <p className="section-lead">
                 Everyone types and holds a phone differently. Our proposed system captures keystroke timing and built-in
