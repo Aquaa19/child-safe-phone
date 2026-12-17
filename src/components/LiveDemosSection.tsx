@@ -39,8 +39,8 @@ export const LiveDemosSection: React.FC<LiveDemosSectionProps> = ({ activeTab, o
                 className={`demo-tab ${activeTab === 'typing' ? 'is-active' : ''}`}
                 onClick={() => onSelectTab('typing')}
               >
-                <KeyboardIcon size={18} />
-                <span>Typing &amp; Age Demo</span>
+                <KeyboardIcon size={17} />
+                <span>Typing Demo</span>
               </button>
               <button
                 type="button"
@@ -51,8 +51,8 @@ export const LiveDemosSection: React.FC<LiveDemosSectionProps> = ({ activeTab, o
                 className={`demo-tab ${activeTab === 'motion' ? 'is-active' : ''}`}
                 onClick={() => onSelectTab('motion')}
               >
-                <GyroIcon size={18} />
-                <span>3D Motion Sensor</span>
+                <GyroIcon size={17} />
+                <span>3D Sensors</span>
               </button>
             </div>
           </div>
